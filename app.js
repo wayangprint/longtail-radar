@@ -101,7 +101,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* ---------------- formatting helpers ---------------- */
 
 const fmtUSD = (n, digits) => {
-  if (n == null || Number.isNaN(n)) return '—';
+  if (n == null) return '—';
+  n = Number(n); // GeckoTerminal returns some numerics as strings
+  if (Number.isNaN(n)) return '—';
   return n.toLocaleString('en-US', {
     style: 'currency', currency: 'USD',
     minimumFractionDigits: digits ?? (n < 1 ? 4 : 2),
@@ -110,7 +112,9 @@ const fmtUSD = (n, digits) => {
 };
 
 const fmtCompactUSD = (n) => {
-  if (n == null || Number.isNaN(n)) return '—';
+  if (n == null) return '—';
+  n = Number(n); // GeckoTerminal returns some numerics as strings
+  if (Number.isNaN(n)) return '—';
   if (Math.abs(n) >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
   if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
   if (Math.abs(n) >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'K';
@@ -118,7 +122,9 @@ const fmtCompactUSD = (n) => {
 };
 
 const fmtPct = (n) => {
-  if (n == null || Number.isNaN(n)) return '—';
+  if (n == null) return '—';
+  n = Number(n); // GeckoTerminal returns price_change_percentage as strings ("2.45"), and String has no toFixed — this threw and killed the whole radar render
+  if (Number.isNaN(n)) return '—';
   return (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
 };
 
@@ -410,7 +416,7 @@ function renderRadar() {
       + 'Score ' + score.total + '</span></div>'
       + '<dl class="pool-stats">'
       + '<dt>Price</dt><dd>' + fmtUSD(Number(a.base_token_price_usd)) + '</dd>'
-      + '<dt>24h change</dt><dd><span class="' + chgCls + '">' + fmtPct(chg24) + '</span></dd>'
+      + '<dt>24h change</dt><dd><span class="' + chgCls + '">' + fmtPct(Number(chg24)) + '</span></dd>'
       + '<dt>Liquidity</dt><dd>' + fmtCompactUSD(Number(a.reserve_in_usd)) + '</dd>'
       + '<dt>FDV</dt><dd>' + fmtCompactUSD(Number(a.fdv_usd)) + '</dd>'
       + '<dt>24h volume</dt><dd>' + fmtCompactUSD(Number((a.volume_usd || {}).h24)) + '</dd>'
