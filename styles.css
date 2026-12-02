@@ -443,6 +443,10 @@ a:hover { text-decoration: underline; }
 
 /* ---------- Drawer ---------- */
 
+/* [hidden] must beat .drawer { display: flex } — otherwise the drawer
+   (hidden by default in the markup) stays visible as an empty panel. */
+[hidden] { display: none !important; }
+
 .drawer-backdrop {
   position: fixed;
   inset: 0;
