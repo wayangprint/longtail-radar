@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LongTail Radar — The market that never sleeps</title>
+  <meta name="description" content="Live overnight gaps on tokenized stocks vs the last NYSE close, plus a radar for fresh Solana pools. Data by CoinGecko API." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">&#9679;</div>
+        <div>
+          <h1>LongTail Radar</h1>
+          <p class="tagline">The market that never sleeps</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="attribution">Data by CoinGecko API</span>
+        <span id="market-status" class="market-status" title="NYSE session status">Checking market…</span>
+        <span class="last-updated">Last updated: <strong id="last-updated">—</strong></span>
+        <button id="refresh-btn" type="button" class="btn btn-refresh" title="Refresh now">&#8635; Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <p class="intro">
+      Tokenized stocks trade 24/7 on Solana while the NYSE sleeps. This board tracks how far each
+      tokenized stock has drifted from the <strong>last NYSE close</strong> — and which fresh Solana
+      pools are heating up right now. All numbers come from live APIs; nothing here is mocked.
+    </p>
+
+    <!-- ============ OVERNIGHT GAP BOARD ============ -->
+    <section class="panel" id="gap-panel" aria-labelledby="gap-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="gap-title">Overnight Gap Board</h2>
+          <p class="panel-sub">
+            Live price vs. the last NYSE close
+            <span id="anchor-label" class="anchor-label">—</span>.
+            Sorted by largest absolute gap. Data by CoinGecko API.
+          </p>
+        </div>
+        <span id="gap-count" class="count-badge"></span>
+      </div>
+      <div id="gap-status" class="status" role="status"></div>
+      <div class="table-wrap">
+        <table class="gap-table" id="gap-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Tokenized stock</th>
+              <th scope="col" class="num">Live price</th>
+              <th scope="col" class="num">NYSE close (anchor)</th>
+              <th scope="col" class="num">Gap vs. close</th>
+              <th scope="col" class="num">24h</th>
+              <th scope="col" class="num">Hours since close</th>
+            </tr>
+          </thead>
+          <tbody id="gap-body"></tbody>
+        </table>
+      </div>
+      <p class="panel-foot">
+        Anchor = the hourly price closest to (at or before) the last NYSE close, taken from each
+        token's 7-day hourly chart. Anchors are cached and refreshed at most every 10 minutes —
+        the close price only changes once a day. Top 15 by market cap only, to stay inside the
+        public API rate limit. Data by CoinGecko API.
+      </p>
+    </section>
+
+    <!-- ============ BREADTH GAUGE ============ -->
+    <section class="panel" id="breadth-panel" aria-labelledby="breadth-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="breadth-title">Long-Tail Breadth Gauge</h2>
+          <p class="panel-sub">Health of the Solana long tail, from trending pools. Data by CoinGecko API.</p>
+        </div>
+      </div>
+      <div id="breadth-status" class="status" role="status"></div>
+      <div class="gauge-grid" id="breadth-grid">
+        <div class="gauge-card">
+          <span class="gauge-value" id="breadth-up-pct">—</span>
+          <span class="gauge-label">of trending pools up in 24h</span>
+          <div class="gauge-bar"><div class="gauge-fill" id="breadth-bar"></div></div>
+        </div>
+        <div class="gauge-card">
+          <span class="gauge-value" id="breadth-median">—</span>
+          <span class="gauge-label">median 24h change across trending pools</span>
+        </div>
+        <div class="gauge-card">
+          <span class="gauge-value" id="breadth-volume">—</span>
+          <span class="gauge-label">combined 24h volume of trending pools</span>
+        </div>
+        <div class="gauge-card">
+          <span class="gauge-value" id="breadth-count">—</span>
+          <span class="gauge-label">trending pools sampled</span>
+        </div>
+      </div>
+      <p class="panel-foot" id="breadth-verdict"></p>
+    </section>
+
+    <!-- ============ FRESH-POOL RADAR ============ -->
+    <section class="panel" id="radar-panel" aria-labelledby="radar-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="radar-title">Solana Fresh-Pool Radar</h2>
+          <p class="panel-sub">
+            Newest Solana pools, ranked by transparent Quality Score (liquidity + volume + buy/sell
+            balance + pool age). Data by CoinGecko API.
+          </p>
+        </div>
+        <div class="filters">
+          <label class="filter">
+            Min. liquidity (USD)
+            <input id="min-liq" type="number" min="0" step="100" value="1000" />
+          </label>
+          <label class="filter filter-check">
+            <input id="hide-no-fdv" type="checkbox" checked />
+            Hide pools without FDV
+          </label>
+        </div>
+      </div>
+      <div id="radar-status" class="status" role="status"></div>
+      <div class="pool-grid" id="pool-grid"></div>
+      <details class="score-explainer">
+        <summary>How the Quality Score works (0–100)</summary>
+        <ul>
+          <li><strong>Liquidity — up to 40 pts:</strong> log scale from $100 (0 pts) to $1M+ (40 pts).</li>
+          <li><strong>24h volume — up to 30 pts:</strong> log scale from $100 (0 pts) to $1M+ (30 pts).</li>
+          <li><strong>Buy/sell balance — up to 20 pts:</strong> based on the share of buys among 24h
+            transactions; 30% buys scores 0, 70%+ buys scores 20.</li>
+          <li><strong>Pool age — up to 10 pts:</strong> 1–48 hours old scores 10; under 1 hour scores 5
+            (too new to judge); older than 7 days scores 0.</li>
+        </ul>
+        <p>A high score means a pool is liquid, actively traded and buy-heavy — not a guarantee of
+        anything. Always do your own research.</p>
+      </details>
+      <p class="panel-foot">Pool data from GeckoTerminal (CoinGecko's on-chain API), refreshed every 60 seconds.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>LongTail Radar — built for the CoinGecko Long Tail Hackathon (Superteam Earn), Track 1: Analytics, data and media.</p>
+    <p>Data by CoinGecko API · On-chain pool data by GeckoTerminal · Prices are live market data, not investment advice.</p>
+    <p>
+      <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko</a> ·
+      <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener">GeckoTerminal</a> ·
+      <a href="https://solscan.io/" target="_blank" rel="noopener">Solscan</a> ·
+      <a href="https://jup.ag/" target="_blank" rel="noopener">Jupiter</a>
+    </p>
+  </footer>
+
+  <!-- ============ DETAIL DRAWER ============ -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Token details" hidden>
+    <div class="drawer-head">
+      <h2 id="drawer-title">Details</h2>
+      <button id="drawer-close" type="button" class="btn btn-icon" aria-label="Close details">&times;</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
